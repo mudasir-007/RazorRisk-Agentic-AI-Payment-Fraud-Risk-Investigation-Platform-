@@ -1,0 +1,35 @@
+# Deploy only static/ and vercel.json to Vercel; backend runs on Render.
+# Excluding api/, uv.lock, pyproject.toml, and requirements.txt prevents Vercel
+# from building 759 MB Python serverless functions over its 500 MB limit.
+api/
+agent/
+data/
+db/
+demo/
+docs/
+grafana/
+images/
+infra/
+logs/
+ml/
+notebooks/
+security/
+src/
+tests/
+utils/
+config.py
+run.py
+pyproject.toml
+requirements.txt
+uv.lock
+.python-version
+runtime.txt
+Dockerfile
+docker-compose.yml
+prometheus.yml
+render.yaml
+razor_risk.db
+*.md
+.env*
+.venv/
+__pycache__/
