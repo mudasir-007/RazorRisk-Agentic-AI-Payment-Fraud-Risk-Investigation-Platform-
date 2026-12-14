@@ -1,3 +1,8 @@
 {
-  "outputDirectory": "static"
+  "outputDirectory": "static",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://razor-risk-app.onrender.com/api/:path*" },
+    { "source": "/health", "destination": "https://razor-risk-app.onrender.com/health" },
+    { "source": "/metrics", "destination": "https://razor-risk-app.onrender.com/metrics" }
+  ]
 }

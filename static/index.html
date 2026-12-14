@@ -328,10 +328,10 @@
     <script>
         // Empty string = same-origin API calls (used when this dashboard is
         // served by the FastAPI backend itself, e.g. Render or local dev).
-        // When deploying static/ standalone to Vercel, set this to the
-        // Render backend's URL, e.g. "https://razorrisk-api.onrender.com"
-        // — see README.md "Deployment" section for the full walkthrough.
-        window.RAZORRISK_API_BASE = "";
+        // When served from Vercel (*.vercel.app), call the live Render backend.
+        window.RAZORRISK_API_BASE = window.location.hostname.endsWith('.vercel.app')
+            ? "https://razor-risk-app.onrender.com"
+            : "";
     </script>
     <script src="js/app.js"></script>
     <script src="js/graph_vis.js"></script>
