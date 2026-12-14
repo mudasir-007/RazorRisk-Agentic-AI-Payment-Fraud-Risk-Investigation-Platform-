@@ -2,12 +2,12 @@ services:
   - type: web
     name: razor-risk-app
     runtime: python
-    # Explicit stacker training step added: ml/risk_aggregator.py's
-    # train_stacker() lazily self-heals if aggregator.npz is missing, but
-    # that means the FIRST live request would pay for training instead of
-    # a slow build. Training it here keeps first-request latency normal.
-    buildCommand: "pip install -r requirements.txt && python -m data.generate_synthetic_data && python -m ml.train_tabular_model && python -m ml.train_gnn && python -m ml.risk_aggregator"
+    # Uses committed ml/models/ artifacts for fast, DB-independent builds;
+    # api/main.py automatically initializes schema and seeds data on startup
+    # when the target PostgreSQL database is empty.
+    buildCommand: "pip install -r requirements.txt"
     startCommand: "python run.py"
+    healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: "3.13.7"
@@ -15,6 +15,10 @@ services:
         value: "0.0.0.0"
       - key: PORT
         value: "10000"
+      - key: DEBUG
+        value: "false"
+      - key: DB_CONNECT_TIMEOUT_SECONDS
+        value: "15"
       # config.py now defaults DATABASE_URL to a LOCAL Postgres URL
       # (postgresql://...@localhost:5432/...) since the app's production
       # data plane is PostgreSQL, not SQLite. That default does not exist

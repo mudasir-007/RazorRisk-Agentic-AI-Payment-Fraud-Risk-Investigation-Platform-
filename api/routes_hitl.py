@@ -43,7 +43,7 @@ def enqueue_review(transaction_id: str, risk: dict):
             risk["risk_score"],
             json.dumps(risk.get("review_reasons", [])),
             json.dumps(risk.get("external_evidence", {})),
-            datetime.datetime.now().isoformat(),
+            datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat(sep=" "),
         ),
     )
     conn.commit()
@@ -96,7 +96,7 @@ def auto_resolve_review(transaction_id: str, decision_action: str, rationale: st
 
     review_id = row[0]
     mapped_decision = _ACTION_TO_HITL_DECISION.get(decision_action, "HOLD")
-    now = datetime.datetime.now().isoformat()
+    now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat(sep=" ")
     cursor = conn.execute(
         """UPDATE human_reviews
            SET status='RESOLVED', reviewer=?, reviewer_decision=?,
@@ -165,7 +165,7 @@ def review_transaction(review_id: str, body: ReviewDecision):
         conn.close()
         raise HTTPException(status_code=409, detail="Review is already resolved")
 
-    now = datetime.datetime.now().isoformat()
+    now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat(sep=" ")
     conn.execute(
         """UPDATE human_reviews
            SET status='RESOLVED', reviewer=?, reviewer_decision=?,

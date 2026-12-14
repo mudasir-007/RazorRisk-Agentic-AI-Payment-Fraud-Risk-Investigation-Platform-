@@ -486,7 +486,7 @@ flowchart LR
     I --> N[Next transaction sees updated graph]
 ```
 
-This avoids a subtle form of self-contamination while still allowing the graph to evolve transaction by transaction.
+This avoids a subtle form of self-contamination while still allowing the graph to evolve transaction by transaction (invalidating the snapshot right after commit prevents a stale GNN snapshot on subsequent requests).
 
 ---
 

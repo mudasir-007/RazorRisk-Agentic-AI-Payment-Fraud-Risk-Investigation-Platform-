@@ -203,7 +203,7 @@ def ingest_real_dataset(sample_size=15000, ensure_synthetic_base=True):
     logger.info(f"Layering real transactions onto {len(fraud_pool)} existing fraud identities and "
                 f"{len(benign_pool)} existing baseline identities (no new users/devices/IPs created).")
 
-    base_time = datetime.datetime.now() - datetime.timedelta(days=30)
+    base_time = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) - datetime.timedelta(days=30)
     tx_list = []
     for idx, row in combined_df.iterrows():
         tx_id = f"TXN_REAL_{idx:06d}"

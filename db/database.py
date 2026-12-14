@@ -47,6 +47,12 @@ def _translate_sql(sql: str) -> str:
         flags=re.I,
     )
     sql = re.sub(
+        r"datetime\(\s*'now'\s*,\s*%s\s*\)",
+        r"CURRENT_TIMESTAMP + (%s)::interval",
+        sql,
+        flags=re.I,
+    )
+    sql = re.sub(
         r"datetime\(\s*%s\s*,\s*'([^']+)'\s*\)",
         r"%s::timestamp + INTERVAL '\1'",
         sql,
@@ -244,10 +250,8 @@ def init_db():
     try:
         if is_postgres():
             schema = schema_path.read_text(encoding="utf-8")
-            # schema.sql is PostgreSQL-first; apply a tiny compatibility transform for the test/local SQLite fallback.
-            schema = schema.replace("BIGSERIAL", "INTEGER").replace("DOUBLE PRECISION", "FLOAT")
-            # SQLite-specific migration logic
-            # below is intentionally bypassed for production.
+            # SQLite-specific compatibility transforms and migration logic
+            # below are intentionally bypassed for PostgreSQL.
             conn.executescript(schema)
         else:
             with open(schema_path, "r", encoding="utf-8") as f:

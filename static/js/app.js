@@ -21,6 +21,7 @@ const API_BASE = window.RAZORRISK_API_BASE || '';
 
 document.addEventListener('DOMContentLoaded', () => {
     initTabs();
+    checkSystemHealth();
     loadStats();
     loadRecentTransactions();
     loadAgentStatus();
@@ -486,7 +487,6 @@ function runDataPipeline(mode) {
         })
         .finally(() => {
             synthBtn.disabled = false;
-            realBtn.disabled = false;
             // Clear a settled status message after a while so it doesn't sit
             // in the header permanently — but leave errors up longer, since
             // those need to actually be read and acted on.
@@ -498,10 +498,38 @@ function runDataPipeline(mode) {
         });
 }
 
+function checkSystemHealth() {
+    const subEl = document.querySelector('.health-sub');
+    fetch(`${API_BASE}/health`)
+        .then(res => res.json().then(data => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
+            if (!ok) throw new Error('Health check failed');
+            const db = (data.dependencies && data.dependencies.database) || 'DB';
+            if (data.startup === 'STARTING') {
+                if (subEl) subEl.textContent = `${db} · Warming up graph…`;
+                setTimeout(() => {
+                    checkSystemHealth();
+                    loadStats();
+                    loadRecentTransactions();
+                    loadAgentStatus();
+                }, 3000);
+            } else if (data.startup === 'ERROR') {
+                if (subEl) subEl.textContent = `${db} · Startup error`;
+            } else {
+                const redisState = data.distributed_mode ? ' + Redis' : '';
+                if (subEl) subEl.textContent = `${db}${redisState} + GraphSAGE Active`;
+            }
+        })
+        .catch(() => {
+            if (subEl) subEl.textContent = 'Backend unreachable';
+        });
+}
+
 function loadStats() {
     fetch(`${API_BASE}/api/v1/stats`)
-        .then(res => res.json())
-        .then(data => {
+        .then(res => res.json().then(data => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
+            if (!ok) return;
             document.getElementById('stat-total-txns').innerText = data.total_transactions;
             document.getElementById('stat-high-risk').innerText = data.high_risk_transactions;
             document.getElementById('stat-investigations').innerText = data.investigations_conducted;
@@ -511,11 +539,15 @@ function loadStats() {
 
 function loadRecentTransactions() {
     fetch(`${API_BASE}/api/v1/transactions/recent?limit=15`)
-        .then(res => res.json())
-        .then(data => {
+        .then(res => res.json().then(data => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
             const tbody = document.getElementById('txns-table-body');
+            if (!ok) {
+                tbody.innerHTML = `<tr><td colspan="12">${escapeHtml(data.detail || 'Backend warming up…')}</td></tr>`;
+                return;
+            }
             tbody.innerHTML = '';
-            if (data.transactions.length === 0) {
+            if (!data.transactions || data.transactions.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="12">No transactions logged yet.</td></tr>';
                 return;
             }
@@ -545,10 +577,11 @@ function loadRecentTransactions() {
 
 function refreshLogStream() {
     fetch(`${API_BASE}/api/v1/logs/stream?lines=25`)
-        .then(res => res.json())
-        .then(data => {
-            document.getElementById('log-risk-engine').innerText = data.risk_engine_logs.join('\n');
-            document.getElementById('log-agent').innerText = data.agent_logs.join('\n');
+        .then(res => res.json().then(data => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
+            if (!ok) return;
+            document.getElementById('log-risk-engine').innerText = (data.risk_engine_logs || []).join('\n');
+            document.getElementById('log-agent').innerText = (data.agent_logs || []).join('\n');
         })
         .catch(err => console.error("Error streaming logs:", err));
 }

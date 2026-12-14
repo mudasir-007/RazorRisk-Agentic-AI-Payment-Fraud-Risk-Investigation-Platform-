@@ -66,6 +66,8 @@ services:
     build: .
     container_name: razor_risk_investigation_worker
     command: ["python", "-m", "infra.worker"]
+    ports:
+      - "9101:9101"
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgrespassword}@postgres:5432/${POSTGRES_DB:-razor_risk}
       - REDIS_URL=redis://redis:6379/0

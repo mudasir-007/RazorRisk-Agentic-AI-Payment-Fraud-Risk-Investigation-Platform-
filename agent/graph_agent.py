@@ -176,7 +176,7 @@ class RiskInvestigationAgent:
             "recommended_action": rec_action,
             "summary_report": summary_report,
             "jev_verification": jev_verification,
-            "created_at": datetime.datetime.now().isoformat(),
+            "created_at": datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat(sep=" "),
         }
         logger.info(f"========== Investigation complete for Txn: {txn_id} | Mode: {agent_mode} | Action: {rec_action} ==========")
         return investigation_result

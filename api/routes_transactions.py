@@ -92,7 +92,7 @@ async def score_transaction(request: Request, payload: TransactionPayload):
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             txn_id, payload.user_id, payload.device_id, payload.ip_address, payload.merchant_id,
-            payload.amount, payload.currency, datetime.datetime.now().isoformat(), "COMPLETED",
+            payload.amount, payload.currency, datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat(sep=" "), "COMPLETED",
             risk_res["velocity_1h"], risk_res.get("velocity_source") == "CLIENT",
             risk_res.get("velocity_source", "BACKEND"), risk_res["amount_zscore_prior"]
         ))

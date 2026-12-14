@@ -423,8 +423,13 @@ def live_tabular_score(txn_payload: dict, velocity_1h: int) -> tuple[float, dict
         ref_time = txn_payload.get("timestamp")
         if isinstance(ref_time, str):
             ref_time = _dt.datetime.fromisoformat(ref_time)
-        elif not isinstance(ref_time, _dt.datetime):
-            ref_time = _dt.datetime.now()
+            if ref_time.tzinfo is not None:
+                ref_time = ref_time.astimezone(_dt.timezone.utc).replace(tzinfo=None)
+        elif isinstance(ref_time, _dt.datetime):
+            if ref_time.tzinfo is not None:
+                ref_time = ref_time.astimezone(_dt.timezone.utc).replace(tzinfo=None)
+        else:
+            ref_time = _dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)
 
         # Bounded to PRIOR_AMOUNT_WINDOW_DAYS (default 90) — matches
         # ml/train_tabular_model.py's FEATURE_SQL exactly, so amount_zscore_
@@ -539,8 +544,13 @@ def calculate_composite_risk_score(txn_payload: dict) -> dict:
         ref_time = txn_payload.get("timestamp")
         if isinstance(ref_time, str):
             ref_time = _dt.datetime.fromisoformat(ref_time)
-        elif not isinstance(ref_time, _dt.datetime):
-            ref_time = _dt.datetime.now()
+            if ref_time.tzinfo is not None:
+                ref_time = ref_time.astimezone(_dt.timezone.utc).replace(tzinfo=None)
+        elif isinstance(ref_time, _dt.datetime):
+            if ref_time.tzinfo is not None:
+                ref_time = ref_time.astimezone(_dt.timezone.utc).replace(tzinfo=None)
+        else:
+            ref_time = _dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)
         velocity_1h = conn.execute(
             "SELECT COUNT(*) FROM transactions WHERE user_id = ? AND timestamp > datetime(?, '-1 hours')",
             (user_id, ref_time.isoformat(sep=" "))

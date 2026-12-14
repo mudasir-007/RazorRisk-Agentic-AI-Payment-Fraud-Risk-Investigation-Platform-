@@ -36,7 +36,7 @@ def generate_dataset(num_users=3000, num_transactions=30000, seed=42):
         DELETE FROM merchants;
     """)
 
-    now = datetime.datetime.now()
+    now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 
     # 2. Generate Merchants
     merchants = []
