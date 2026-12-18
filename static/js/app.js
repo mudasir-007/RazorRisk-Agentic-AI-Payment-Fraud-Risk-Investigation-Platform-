@@ -500,10 +500,22 @@ function runDataPipeline(mode) {
 
 function checkSystemHealth() {
     const subEl = document.querySelector('.health-sub');
+    const indicatorEl = document.querySelector('.health-indicator');
     fetch(`${API_BASE}/health`)
-        .then(res => res.json().then(data => ({ ok: res.ok, data })))
-        .then(({ ok, data }) => {
-            if (!ok) throw new Error('Health check failed');
+        .then(async res => {
+            const text = await res.text();
+            let data = {};
+            try { data = JSON.parse(text); } catch (_) { data = {}; }
+            return { ok: res.ok, status: res.status, data };
+        })
+        .then(({ ok, status, data }) => {
+            if (!ok) {
+                const msg = status === 503 ? `Backend unavailable (HTTP 503)` : `Backend error (HTTP ${status})`;
+                if (subEl) subEl.textContent = msg;
+                if (indicatorEl) indicatorEl.classList.remove('status-online');
+                return;
+            }
+            if (indicatorEl) indicatorEl.classList.add('status-online');
             const db = (data.dependencies && data.dependencies.database) || 'DB';
             if (data.startup === 'STARTING') {
                 if (subEl) subEl.textContent = `${db} · Warming up graph…`;
@@ -522,12 +534,18 @@ function checkSystemHealth() {
         })
         .catch(() => {
             if (subEl) subEl.textContent = 'Backend unreachable';
+            if (indicatorEl) indicatorEl.classList.remove('status-online');
         });
 }
 
 function loadStats() {
     fetch(`${API_BASE}/api/v1/stats`)
-        .then(res => res.json().then(data => ({ ok: res.ok, data })))
+        .then(async res => {
+            const text = await res.text();
+            let data = {};
+            try { data = JSON.parse(text); } catch (_) { data = {}; }
+            return { ok: res.ok, data };
+        })
         .then(({ ok, data }) => {
             if (!ok) return;
             document.getElementById('stat-total-txns').innerText = data.total_transactions;
@@ -539,11 +557,17 @@ function loadStats() {
 
 function loadRecentTransactions() {
     fetch(`${API_BASE}/api/v1/transactions/recent?limit=15`)
-        .then(res => res.json().then(data => ({ ok: res.ok, data })))
-        .then(({ ok, data }) => {
+        .then(async res => {
+            const text = await res.text();
+            let data = {};
+            try { data = JSON.parse(text); } catch (_) { data = {}; }
+            return { ok: res.ok, status: res.status, data };
+        })
+        .then(({ ok, status, data }) => {
             const tbody = document.getElementById('txns-table-body');
             if (!ok) {
-                tbody.innerHTML = `<tr><td colspan="12">${escapeHtml(data.detail || 'Backend warming up…')}</td></tr>`;
+                const detail = data.detail || (status === 503 ? 'Backend service unavailable (HTTP 503) — check Render service status.' : `Failed to load transactions (HTTP ${status}).`);
+                tbody.innerHTML = `<tr><td colspan="12">${escapeHtml(detail)}</td></tr>`;
                 return;
             }
             tbody.innerHTML = '';
@@ -572,7 +596,11 @@ function loadRecentTransactions() {
                 tbody.appendChild(tr);
             });
         })
-        .catch(err => console.error("Error loading txns:", err));
+        .catch(err => {
+            console.error("Error loading txns:", err);
+            const tbody = document.getElementById('txns-table-body');
+            if (tbody) tbody.innerHTML = '<tr><td colspan="12">Unable to reach backend API.</td></tr>';
+        });
 }
 
 function refreshLogStream() {
